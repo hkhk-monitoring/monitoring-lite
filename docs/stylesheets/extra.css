@@ -186,3 +186,14 @@
 /* SVG-joonised img-na: kogu tekstiveeru laius (joonised on 900 ühikut laiad), et tekst oleks loetav */
 .md-typeset figure:has(> img[src$=".svg"]) { width: 100%; display: block; }
 .md-typeset figure > img[src$=".svg"] { width: 100%; max-width: 900px; height: auto; }
+
+/* Trükk ja PDF: kokkuvolditud plokid avatakse (javascripts/print.js), pealkiri jääb järgmise lõiguga samale lehele, lühikesed plokid ei poolitu */
+@media print {
+  .md-typeset :is(h1, h2, h3, h4) { break-after: avoid; page-break-after: avoid; }
+  .md-typeset :is(figure, table) { break-inside: avoid; page-break-inside: avoid; }
+  .md-typeset pre { break-inside: avoid; page-break-inside: avoid; }
+  .md-typeset pre > code { font-size: 8.5pt; white-space: pre-wrap; }
+  .md-typeset details > summary::after { display: none; }
+  .md-typeset :is(.admonition, details) { box-shadow: none; border-width: 1px; border-style: solid; }
+  .md-typeset figcaption { break-before: avoid; page-break-before: avoid; }
+}

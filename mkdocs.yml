@@ -145,3 +145,6 @@ extra:
   social:
   - icon: fontawesome/brands/github
     link: https://github.com/hkhk-monitoring
+
+extra_javascript:
+  - javascripts/print.js

@@ -445,6 +445,108 @@ ssh vm2 "sudo zabbix_agent2 -t 'vm.memory.size[available]'"
 ??? success "Oodatav tulemus"
     Rida `vm.memory.size[available]  [s|2384736256]`. Väärtus on baitides, veebiliides näitab sama arvu ümardatuna, näiteks `2.22 GB`. Väike erinevus tuleb sellest, et mõõtmised tehti eri hetkel.
 
+### 4.1 Konteinerid vm3-s
+
+vm3-s töötavad Zabbix, Prometheus, Grafana ja DevOps Lite'i rakendus, aga vm3 ennast keegi ei jälgi. Zabbix agent 2 oskab Dockerit jälgida plugina ja valmis template'iga **Docker by Zabbix agent 2** ([Docker integration](https://www.zabbix.com/integrations/docker)): iga konteineri olek, protsessor, mälu ja trigger, kui konteiner peatub veaga.
+
+Template'i item'id on passiivsed: server küsib vm3 agendilt pordil 10050. Server töötab samas masinas konteineris, seega tuleb päring Dockeri sisevõrgust (`172.16.0.0/12`), mitte vm3 aadressilt. vm3 agendi seadesse `Server` läheb seepärast ka see võrk. Agent loeb Dockeri andmeid soklist `/var/run/docker.sock`, mis on lubatud ainult grupile `docker`.
+
+Lisa failis `konf/inventory.ini` vm3 kahte gruppi:
+
+```ini
+[jalgitavad]
+vm2
+vm1 ansible_connection=local
+vm3 zabbix_server_passive=<vm3-IP>,172.16.0.0/12
+
+[docker]
+vm3
+```
+
+Muuda playbook'is seadete loendi rida `Server` nii, et vm3 saab oma väärtuse ja teised masinad endise:
+
+```yaml
+            - { key: Server, value: "{{ zabbix_server_passive | default(zabbix_server) }}" }
+```
+
+Lisa faili lõppu teine play, mis käib ainult grupi `docker` masinates:
+
+??? example "Näidislahendus: play Dockeri jälgimiseks"
+    ```yaml
+    - name: Docker'i jälgimine konteinerite masinas
+      hosts: docker
+      become: true
+      tasks:
+        - name: Agent loeb Docker'i soklit
+          ansible.builtin.user:
+            name: zabbix
+            groups: docker
+            append: true
+          notify: Taaskäivita agent
+
+      handlers:
+        - name: Taaskäivita agent
+          ansible.builtin.service:
+            name: zabbix-agent2
+            state: restarted
+    ```
+
+`append: true` lisab grupi juurde ja jätab kasutaja teised grupid alles. Ilma selleta võtaks Ansible kasutajalt teised grupid ära.
+
+```bash
+ansible-playbook -i konf/inventory.ini konf/agent.yml
+ssh vm3 "id zabbix; sudo grep ^Server= /etc/zabbix/zabbix_agent2.conf"
+```
+
+??? success "Oodatav tulemus"
+    `PLAY RECAP` all on kolm masinat ja `failed=0`. `id` näitab gruppi `docker`, `Server=` rida lõpeb `,172.16.0.0/12`.
+
+Loo host vm3:
+
+=== "Veebiliides"
+
+    **Data collection → Hosts → Create host**: **Host name** `vm3`, **Visible name** `<kasutajanimi>-vm3`, **Templates** **Linux by Zabbix agent** ja **Docker by Zabbix agent 2**, **Host groups** **Linux servers**, **Interfaces → Agent** vm3 IP, port `10050`, **Add**.
+
+=== "Terminal (API)"
+
+    ```bash
+    z template.get '{"output":["templateid","name"],"filter":{"name":["Docker by Zabbix agent 2"]}}'
+    z host.create '{"host":"vm3","name":"<kasutajanimi>-vm3","groups":[{"groupid":"2"}],"interfaces":[{"type":1,"main":1,"useip":1,"ip":"<vm3-IP>","dns":"","port":"10050"}],"templates":[{"templateid":"10001"},{"templateid":"10318"}]}'
+    ```
+
+    Docker template'i ID oli proovis `10318`.
+
+Kahe minuti pärast vaata **Monitoring → Latest data**, host vm3, nimi `Docker`.
+
+??? success "Oodatav tulemus"
+    *Docker: Ping* on `Up (1)`, *Containers running* näitab sinu konteinerite arvu, proovis 8. Iga konteineri kohta on oma read nimega *Container /&lt;nimi&gt;: …*.
+
+??? warning "Kui vm3 ZBX on punane või Docker: Ping on 0"
+    Agendi logis `rejected` tähendab, et seades `Server` puudub Dockeri võrk. `permission denied` tähendab, et kasutaja `zabbix` pole grupis `docker` või agent pole pärast seda taaskäivitunud: `ssh vm3 "sudo systemctl restart zabbix-agent2"`.
+
+**Katse.** Template'i trigger tekib, kui konteiner peatub veakoodiga. `docker compose stop` peatab koodiga 0 ja see ei ole viga. `docker kill` lõpetab konteineri koodiga 137, nagu juhtub siis, kui protsessil saab mälu otsa. Proovi oma proovikonteineriga, mitte töötava teenusega:
+
+```bash
+ssh vm3 "docker run -d --name proov nginx:1.27-alpine"
+```
+
+Uusi konteinereid otsib Zabbix iga 15 minuti järel. Et mitte oodata: **Data collection → Hosts → vm3 → Discovery**, märgi *Containers discovery* ja vajuta **Execute now**. Minuti pärast on **Latest data** all read *Container /proov*.
+
+```bash
+date +%T
+ssh vm3 "docker kill proov"
+```
+
+??? success "Oodatav tulemus"
+    Minuti jooksul on **Monitoring → Problems** all *Docker: Container /proov: Container has been stopped with error code* ja Discordi tuleb teade, kui osa 5.3 on tehtud.
+
+Käivita konteiner uuesti ja kustuta see siis ära:
+
+```bash
+ssh vm3 "docker start proov"
+ssh vm3 "docker rm -f proov"
+```
+
 ## Osa 5 · Oma trigger: vaba kettaruum alla 20%
 
 Template'is on ketta trigger'id juba olemas, aga nende piiri ja raskusastme on valinud Zabbix. Selles osas teed oma item'i ja trigger'i, tekitad probleemi ja vaatad, kuidas see laheneb.

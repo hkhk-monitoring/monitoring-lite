@@ -216,7 +216,7 @@ Miks sama alarm kahes kohas? Töökohas on sageli mõlemad: Zabbix jälgib serve
 
 ### Grafana pinu
 
-Grafana Labs teeb lisaks töölauale tööriistade komplekti, mida nimetatakse esitähtede järgi **LGTM**: **Loki** logide jaoks, **Grafana** töölaua ja alarmide jaoks, **Tempo** jälgede jaoks ja **Mimir** mõõdikute pikaajaliseks hoidmiseks ([Grafana LGTM](https://grafana.com/oss/)). Kõik neli on avatud lähtekoodiga ja Grafana näitab nende andmeid ühel töölaual.
+Grafana Labsil on lisaks töölauale veel kolm tööriista ja nende esitähtedest tuleb nimi **LGTM**: **Loki** logide jaoks, **Grafana** töölaua ja alarmide jaoks, **Tempo** jälgede jaoks ja **Mimir** mõõdikute pikaajaliseks hoidmiseks ([Grafana LGTM](https://grafana.com/oss/)). Kõik neli on avatud lähtekoodiga ja Grafana näitab nende andmeid ühel töölaual.
 
 ??? note "Tabel 2.7. Grafana pinu kursusel"
     | Osa | Mis see on | Kus kursusel |

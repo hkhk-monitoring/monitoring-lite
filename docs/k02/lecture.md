@@ -230,7 +230,7 @@ Prometheus hoiab mõõdikuid ühes masinas ja vaikimisi 15 päeva. Kui klastreid
 
 ## 8. Teade Discordi ja saladus
 
-Zabbix ja Grafana saadavad teate Discordi **webhooki** kaudu. Webhook on kanali seadetes tehtud aadress kujul `https://discord.com/api/webhooks/<id>/<token>`. Token on aadressi sees, seega on kogu aadress saladus: kes seda teab, saab kanalisse postitada ilma Discordi kontota. Kursuse kanali `#its-25-alarmid` webhooki aadressi annab õpetaja tunnis.
+Zabbix ja Grafana saadavad teate Discordi **webhooki** kaudu. Webhook on kanali seadetes tehtud aadress kujul `https://discord.com/api/webhooks/<id>/<token>`. Token on aadressi sees, seega on kogu aadress saladus: kes seda teab, saab kanalisse postitada ilma Discordi kontota. Kursuse kanali `#its-25-alarmid` webhooki aadress on [arutelu teates](https://github.com/hkhk-automation/its25-arutelu/discussions/4).
 
 Zabbixis on valmis media type **Discord** ([Discord webhook integration](https://www.zabbix.com/integrations/discord)). Selle kasutamiseks on vaja kolme sammu: media type'is on aadress, kasutaja profiilis on meedia ja action ütleb, millised probleemid teatena välja lähevad. Grafanas on aadress contact point'i seadetes.
 

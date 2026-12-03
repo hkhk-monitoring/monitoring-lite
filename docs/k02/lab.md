@@ -459,7 +459,7 @@ Item'i intervall on 30 sekundit. Mõtle enne läbi: millal ilmub probleem **Moni
 
 ### 5.3 Teade Discordi
 
-Zabbixis on Discordi jaoks valmis media type (loengu osa 8). Teate saatmiseks on vaja kolme seadet: media type peab olema sisse lülitatud, kasutaja profiilis peab olema Discordi meedia webhooki aadressiga ja action peab ütlema, millised probleemid välja saadetakse. Webhooki aadressi kanalisse `#its-25-alarmid` annab õpetaja tunnis. See on saladus: ära kirjuta seda faili, README-sse ega commit'i.
+Zabbixis on Discordi jaoks valmis media type (loengu osa 8). Teate saatmiseks on vaja kolme seadet: media type peab olema sisse lülitatud, kasutaja profiilis peab olema Discordi meedia webhooki aadressiga ja action peab ütlema, millised probleemid välja saadetakse. Webhooki aadress kanalisse `#its-25-alarmid` on [arutelu teates](https://github.com/hkhk-automation/its25-arutelu/discussions/4). See on saladus: ära kirjuta seda faili, README-sse ega commit'i.
 
 1. **Administration → Macros**: lisa makro `{$ZABBIX.URL}` väärtusega `http://<vm3-IP>:8080` ja **Update**. Teates on link probleemile ja Zabbix ei saada teadet, kui see makro puudub.
 2. **Alerts → Media types → Discord**: **Enabled** linnuke ja **Update**.
@@ -536,7 +536,7 @@ Ava Grafana `http://<vm3-IP>:3000`. **Alerting → Contact points → Create con
 
 - **Name:** `discord-its25`
 - **Integration:** **Discord**
-- **Webhook URL:** õpetaja antud aadress
+- **Webhook URL:** aadress [arutelu teates](https://github.com/hkhk-automation/its25-arutelu/discussions/4)
 - **Optional Discord settings → Title:** `{{ if eq .Status "firing" }}RIKE{{ else }}KORRAS{{ end }} · {{ .CommonLabels.alertname }}`
 - **Optional Discord settings → Message Content:** allolev mall. Asenda `<sinu nimi>` oma nimega ja `<sinu rida>` ühe oma lausega, näiteks `Kohv võib oodata, vm2 mitte.`
 

@@ -22,7 +22,7 @@ K1-s küsis Prometheus node_exporterilt mõõdikuid. Täna paigaldad vm3-sse Zab
 
 <figure markdown="span">
   ![vm3-s töötavad Zabbixi server ja veebiliides; server küsib vm2 agendilt väärtusi pordil 10050, vm1 agent saadab ise serveri porti 10051](../images/k02_passiivne_aktiivne.svg)
-  <figcaption>Joonis 2.8. Praktikumi ülesehitus: vm2 on passiivne ja vm1 aktiivne agent (Talvik, 2026).</figcaption>
+  <figcaption>Joonis 2.6. Praktikumi ülesehitus: vm2 on passiivne ja vm1 aktiivne agent (Talvik, 2026).</figcaption>
 </figure>
 
 Esimesed osad on näidatud tervikuna, järgmised koostad ise sama mustri järgi. Näidislahendus on kokkuvolditud plokis. Ava see, kui jääd kinni või tahad oma lahendust kontrollida. Kui tuleb veateade, ava plokk, mis algab sõnaga **Kui**.
@@ -31,7 +31,7 @@ Esimesed osad on näidatud tervikuna, järgmised koostad ise sama mustri järgi.
 
 Kasutatavad versioonid on Zabbix 7.0 LTS (server ja agent 7.0.32) ja Grafana 13.2.6. Kõik käsud käivitad vm1-s, nagu K1-s.
 
-??? note "Tabel 2.7. Kus mida teed"
+??? note "Tabel 2.8. Kus mida teed"
     | Masin | Mis seal töötab | Mida seal teed |
     |---|---|---|
     | vm1 | repositoorium, Ansible, Zabbix agent (aktiivne) | kirjutad playbook'i, käivitad `ansible-playbook`, salvestad tõendid |
@@ -120,7 +120,7 @@ Paigalduse põhiosa on mõlemas masinas sama ja agendi seadetes erineb ainult ma
 
 Playbook teeb järjest seda, mida Zabbixi juhend [Download and install Zabbix](https://www.zabbix.com/download?zabbix=7.0&os_distribution=alma_linux&os_version=9&components=agent_2&db=&ws=) käsitsi teeb: impordib allkirjavõtme, lisab Zabbix 7.0 hoidla, välistab EPEL-ist Zabbixi vanemad paketid, paigaldab `zabbix-agent2`, muudab seadeid, avab tulemüüris pordi ja käivitab teenuse.
 
-??? note "Tabel 2.8. Playbook'i moodulid"
+??? note "Tabel 2.9. Playbook'i moodulid"
     | Moodul | Mida teeb | Parameetrid selles playbook'is |
     |---|---|---|
     | [`ansible.builtin.rpm_key`](https://docs.ansible.com/ansible/latest/collections/ansible/builtin/rpm_key_module.html) | impordib paketihalduri allkirjavõtme | `key`, `state` |
@@ -459,11 +459,12 @@ Item'i intervall on 30 sekundit. Mõtle enne läbi: millal ilmub probleem **Moni
 
 ### 5.3 Teade Discordi
 
-Zabbixis on Discordi jaoks valmis media type (loengu osa 8). Teate saatmiseks on vaja kolme seadet: media type peab olema sisse lülitatud, kasutaja profiilis peab olema Discordi meedia webhooki aadressiga ja action peab ütlema, millised probleemid välja saadetakse. Webhooki aadressi kanalisse `#its-25` annab õpetaja tunnis. See on saladus: ära kirjuta seda faili, README-sse ega commit'i.
+Zabbixis on Discordi jaoks valmis media type (loengu osa 8). Teate saatmiseks on vaja kolme seadet: media type peab olema sisse lülitatud, kasutaja profiilis peab olema Discordi meedia webhooki aadressiga ja action peab ütlema, millised probleemid välja saadetakse. Webhooki aadressi kanalisse `#its-25-alarmid` annab õpetaja tunnis. See on saladus: ära kirjuta seda faili, README-sse ega commit'i.
 
-1. **Alerts → Media types → Discord**: **Enabled** linnuke ja **Update**.
-2. **Users → Users → Admin → Media → Add**: **Type** **Discord**, **Send to** webhooki aadress, **Add** ja **Update**.
-3. **Alerts → Actions → Trigger actions → Report problems to Zabbix administrators**: **Enabled** linnuke ja **Update**. Action saadab teate grupi *Zabbix administrators* kasutajatele, Admin kuulub sinna.
+1. **Administration → Macros**: lisa makro `{$ZABBIX.URL}` väärtusega `http://<vm3-IP>:8080` ja **Update**. Teates on link probleemile ja Zabbix ei saada teadet, kui see makro puudub.
+2. **Alerts → Media types → Discord**: **Enabled** linnuke ja **Update**.
+3. **Users → Users → Admin → Media → Add**: **Type** **Discord**, **Send to** webhooki aadress, **Add** ja **Update**. Aadress peab algama `https://discord.com/api/webhooks/`. Kui Discord andis aadressi kujul `https://discordapp.com/…`, kirjuta `discordapp.com` asemele `discord.com`.
+4. **Alerts → Actions → Trigger actions → Report problems to Zabbix administrators**: **Enabled** linnuke ja **Update**. Action saadab teate grupi *Zabbix administrators* kasutajatele, Admin kuulub sinna.
 
 Kui fail `/ketas-tais` on veel vm2-s, tekib järgmine probleem alles siis, kui see laheneb ja uuesti tekib. Kustuta fail ja tee see uuesti, kui probleem on lahenenud:
 
@@ -474,10 +475,16 @@ sudo rm /ketas-tais
 Oota, kuni probleem on **Monitoring → Problems** all lahenenud, ja täida ketas uuesti osa 5.2 käskudega.
 
 ??? success "Oodatav tulemus"
-    Discordi kanalisse `#its-25` tuleb teade, kus on sinu hosti nähtav nimi ja *Vaba kettaruum alla 20%*. Kui probleem laheneb, tuleb teine teade.
+    Discordi kanalisse `#its-25-alarmid` tuleb teade pealkirjaga *Problem: Vaba kettaruum alla 20%* ja reaga *Host: <kasutajanimi>-vm2*. Kellaaeg on Eesti aeg, sest starteri `compose.yaml` annab serverile `TZ: Europe/Tallinn`. Kui probleem laheneb, tuleb teine teade.
 
 ??? warning "Kui teadet ei tule"
-    Ava **Reports → Action log**. Seal on iga saatmiskatse ja viga. `Unauthorized` või `404` tähendab vale webhooki aadressi. Kui logis pole midagi, on action välja lülitatud või kasutajal Admin pole meediat.
+    Ava **Reports → Action log**. Seal on iga saatmiskatse ja viga:
+
+    - `URL value "{$ZABBIX.URL}" must contain a schema`: makro `{$ZABBIX.URL}` puudub või sellel pole algust `http://` (samm 1);
+    - `Invalid API version`: aadress algab `discordapp.com`, kirjuta `discord.com` (samm 3);
+    - `Unauthorized` või `404`: webhooki aadress on vale.
+
+    Kui logis pole midagi, on action välja lülitatud või kasutajal Admin pole meediat. Uus saatmine tuleb alles järgmise probleemi või lahenemise korral.
 
 ### 5.4 Paranda ja tõenda
 
@@ -514,15 +521,36 @@ K1-s kogus Prometheus node_exporteri mõõdikuid. Grafanal on oma alarmisüsteem
 
 ### 6.1 Contact point
 
+Teates on link Grafana lehele. Grafana teeb selle oma aadressist, mis on vaikimisi `http://localhost:3000`, ja sellele lingile klõpsates ei jõua keegi Grafanani. Lisa vm3 failis `~/monitooring/compose.yaml` teenusele `grafana` keskkonnamuutuja ([Configure Grafana, root_url](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#root_url)):
+
+```yaml
+    environment:
+      GF_SERVER_ROOT_URL: http://<vm3-IP>:3000/
+```
+
+```bash
+ssh vm3 "cd ~/monitooring && docker compose up -d grafana"
+```
+
 Ava Grafana `http://<vm3-IP>:3000`. **Alerting → Contact points → Create contact point**:
 
 - **Name:** `discord-its25`
 - **Integration:** **Discord**
 - **Webhook URL:** õpetaja antud aadress
-- **Message Content** jäta tühjaks
+- **Optional Discord settings → Title:** `{{ if eq .Status "firing" }}RIKE{{ else }}KORRAS{{ end }} · {{ .CommonLabels.alertname }}`
+- **Optional Discord settings → Message Content:** allolev mall. Asenda `<sinu nimi>` oma nimega ja `<sinu rida>` ühe oma lausega, näiteks `Kohv võib oodata, vm2 mitte.`
+
+```text
+{{ range .Alerts }}**{{ .Labels.instance }}** {{ .Annotations.summary }}
+{{ if eq .Status "firing" }}Mida teha: {{ .Annotations.description }}{{ else }}Taastus, rike kestis {{ .EndsAt.Sub .StartsAt }}.{{ end }}
+{{ end }}_Saatis: <sinu nimi> · <sinu rida>_
+```
+
+Grafana paneb pealkirja Discordi kaardile ja lingi Grafana lehele, **Message Content** tuleb kaardi kohale tavalise tekstina. `{{ range .Alerts }}` kordab rida iga rikkis masina kohta, `{{ if eq .Status "firing" }}` valib, kas kirjutada tegevus või taastumise aeg ([Notification templates](https://grafana.com/docs/grafana/latest/alerting/configure-notifications/template-notifications/)).
+
 - **Test** saadab proovisõnumi kanalisse. Kui see tuli, vajuta **Save contact point**.
 
-Seejärel **Alerting → Notification policies → Default policy → More → Edit**: **Default contact point** `discord-its25`, **Update default policy**. Nüüd lähevad kõik selle Grafana alarmid sellesse kanalisse.
+Seejärel **Alerting → Notification policies → Default policy → More → Edit**: **Default contact point** `discord-its25`, **Timing options → Repeat interval** `12h`, **Update default policy**. Vaikimisi kordab Grafana teadet iga 4 tunni järel seni, kuni rike kestab. Nüüd lähevad kõik selle Grafana alarmid sellesse kanalisse.
 
 ### 6.2 Reegel
 
@@ -533,7 +561,8 @@ Seejärel **Alerting → Notification policies → Default policy → More → E
 - **Add folders and labels:** uus kaust `Monitooring`, silt `raskus` = `high`.
 - **Set evaluation behavior:** uus grupp `masinad`, intervall `30s`, **Pending period** `1m`.
 - **Configure notifications:** contact point `discord-its25`.
-- **Configure notification message → Summary:** `{{ $labels.instance }} ei vasta`
+- **Configure notification message → Summary:** `ei vasta Prometheusele üle 1 minuti.`
+- **Configure notification message → Description:** `logi masinasse ja vaata systemctl status node_exporter. Kui ka ping ei vasta, on masin maas.`
 - **Save rule and exit**.
 
 ??? success "Oodatav tulemus"
@@ -551,7 +580,7 @@ ssh vm2 "sudo systemctl stop node_exporter"
 Vaata **Alerting → Alert rules** all oma reeglit iga poole minuti järel.
 
 ??? success "Oodatav tulemus"
-    Proovis oli vm2 rida poole minuti pärast olekus **Pending** ja umbes 1,5 minuti pärast **Alerting**. Siis tuli Discordi teade, kus on vm2 aadress ja `:9100`. vm1 rida jäi olekusse **Normal**.
+    Proovis oli vm2 rida poole minuti pärast olekus **Pending** ja umbes 1,5 minuti pärast **Alerting**. Siis tuli Discordi teade pealkirjaga `RIKE · <kasutajanimi> masin ei vasta`, kaardi kohal vm2 aadress, kirjeldus ja tegevus ning sinu nimi. vm1 rida jäi olekusse **Normal**.
 
 Käivita node_exporter uuesti ja vaata, kuidas olek muutub:
 
@@ -561,7 +590,23 @@ ssh vm2 "sudo systemctl start node_exporter"
 ```
 
 ??? success "Oodatav tulemus"
-    Minuti jooksul on rida jälle **Normal** ja Discordi tuleb teade olekuga *Resolved*.
+    Minuti jooksul on rida jälle **Normal** ja Discordi tuleb teade `KORRAS · <kasutajanimi> masin ei vasta` koos rikke kestusega.
+
+### 6.4 Sinu teade
+
+Öösel loeb teadet keegi, kes ärkas just üles ja ei tea, mida sa päeval seadistasid. Vaata kanalis `#its-25-alarmid` oma ja kahe kaaslase teadet ning paranda oma reegli **Description** ja contact point'i **Message Content** nii, et teade vastab kolmele küsimusele:
+
+- mis katki läks ja millises masinas;
+- kui kaua see on kestnud;
+- mida esimesena teha, üks käsk või samm.
+
+Soovi korral jäta alles oma rida. Kuiv sysadmin-huumor on lubatud, kaaslaste nimesid ja isiklikke andmeid teatesse ei kirjuta. Kontrolli muudatust uuesti osa 6.3 katsega.
+
+??? question "Milline teade on hea?"
+    Võrdle kanalis kolme teadet: millise järgi saaks tegutseda ilma Grafanat avamata?
+
+    ??? success "Vastus"
+        Hea teade ütleb masina, rikke ja esimese tegevuse. Kui teade ütleb ainult „FIRING“ ja reegli nime, peab lugeja avama Grafana ja uurima. Loengu osa 9: igale teatele peab järgnema tegevus.
 
 Salvesta reegel repositooriumisse. **Alerting → Alert rules**, oma reegli real **More → Export**, vorming **YAML**, **Copy code**. Loo vm1 repositooriumis fail `konf/grafana-reegel.yaml` ja kleebi sisu sinna. Ekspordis on reegel ja contact point'i nimi, webhooki aadressi seal pole. Kontrolli seda:
 

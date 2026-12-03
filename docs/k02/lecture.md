@@ -214,9 +214,23 @@ Miks sama alarm kahes kohas? Töökohas on sageli mõlemad: Zabbix jälgib serve
     ??? success "Vastus"
         Ei. Kui tingimus lakkab kehtimast, läheb reegel tagasi olekusse Normal ja ootamise aeg algab otsast.
 
+### Grafana pinu
+
+Grafana Labs teeb lisaks töölauale tööriistade komplekti, mida nimetatakse esitähtede järgi **LGTM**: **Loki** logide jaoks, **Grafana** töölaua ja alarmide jaoks, **Tempo** jälgede jaoks ja **Mimir** mõõdikute pikaajaliseks hoidmiseks ([Grafana LGTM](https://grafana.com/oss/)). Kõik neli on avatud lähtekoodiga ja Grafana näitab nende andmeid ühel töölaual.
+
+??? note "Tabel 2.7. Grafana pinu kursusel"
+    | Osa | Mis see on | Kus kursusel |
+    |---|---|---|
+    | Grafana | töölaud ja alarmid | K1, K2 |
+    | Loki | logid, sildid nagu Prometheusel | K3 Elasticu kõrval |
+    | Tempo | päringu teekond ehk jäljed | K4 Jaegeri kõrval |
+    | Mimir | Prometheuse mõõdikud aastate kaupa ja paljudest klastritest | ainult nimena: kolme masinaga laboris seda vaja ei ole |
+
+Prometheus hoiab mõõdikuid ühes masinas ja vaikimisi 15 päeva. Kui klastreid on kümneid ja andmeid on vaja aastaid, saadab Prometheus need edasi Mimirile. Laboris piisab Prometheusest.
+
 ## 8. Teade Discordi ja saladus
 
-Zabbix ja Grafana saadavad teate Discordi **webhooki** kaudu. Webhook on kanali seadetes tehtud aadress kujul `https://discord.com/api/webhooks/<id>/<token>`. Token on aadressi sees, seega on kogu aadress saladus: kes seda teab, saab kanalisse postitada ilma Discordi kontota. Kursuse kanali `#its-25` webhooki aadressi annab õpetaja tunnis.
+Zabbix ja Grafana saadavad teate Discordi **webhooki** kaudu. Webhook on kanali seadetes tehtud aadress kujul `https://discord.com/api/webhooks/<id>/<token>`. Token on aadressi sees, seega on kogu aadress saladus: kes seda teab, saab kanalisse postitada ilma Discordi kontota. Kursuse kanali `#its-25-alarmid` webhooki aadressi annab õpetaja tunnis.
 
 Zabbixis on valmis media type **Discord** ([Discord webhook integration](https://www.zabbix.com/integrations/discord)). Selle kasutamiseks on vaja kolme sammu: media type'is on aadress, kasutaja profiilis on meedia ja action ütleb, millised probleemid teatena välja lähevad. Grafanas on aadress contact point'i seadetes.
 

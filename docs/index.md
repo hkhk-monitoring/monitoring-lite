@@ -32,7 +32,7 @@ tags:
 | | Teema | Tööriistad |
 |---|---|---|
 | **[K1](k01/lecture.md)** | Mõõdikud: server küsib, exporter vastab, töölaud | node_exporter Ansible'iga, Prometheus ja Grafana Docker Compose'iga, PromQL |
-| **K2** | Zabbix ja alarmid: agent, server, triggerid ning sama alarm Grafanas Prometheuse andmetest | Zabbix 7 LTS, Zabbix agent 2, Grafana alarmid |
+| **[K2](k02/lecture.md)** | Zabbix ja alarmid: agent, server, triggerid ning sama alarm Grafanas Prometheuse andmetest | Zabbix 7 LTS, Zabbix agent 2, Grafana alarmid |
 | **K3** | Logid: kõigepealt Linuxi vahenditega keskserverisse, siis samad logid otsingusse | journald, rsyslog, auditd, logrotate; Elastic Stack: Elasticsearch, Kibana, Elastic Agent |
 | **K4** | Päringu teekond: mõõdikud, logid ja jäljed ühe päringu kaupa | OpenTelemetry ja Collector, Jaeger, näidisrakendus |
 | **K5** | Valvevahetus: rikked tulevad, sina leiad põhjuse. Aruanne kolme kuu andmetest | kõik koos; lisaülesandena Grafana Cloud ja Wazuh |

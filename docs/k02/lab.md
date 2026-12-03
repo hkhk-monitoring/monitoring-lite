@@ -31,7 +31,7 @@ Esimesed osad on näidatud tervikuna, järgmised koostad ise sama mustri järgi.
 
 Kasutatavad versioonid on Zabbix 7.0 LTS (server ja agent 7.0.32) ja Grafana 13.2.6. Kõik käsud käivitad vm1-s, nagu K1-s.
 
-??? note "Tabel 2.8. Kus mida teed"
+??? note "Tabel 2.9. Kus mida teed"
     | Masin | Mis seal töötab | Mida seal teed |
     |---|---|---|
     | vm1 | repositoorium, Ansible, Zabbix agent (aktiivne) | kirjutad playbook'i, käivitad `ansible-playbook`, salvestad tõendid |
@@ -120,7 +120,7 @@ Paigalduse põhiosa on mõlemas masinas sama ja agendi seadetes erineb ainult ma
 
 Playbook teeb järjest seda, mida Zabbixi juhend [Download and install Zabbix](https://www.zabbix.com/download?zabbix=7.0&os_distribution=alma_linux&os_version=9&components=agent_2&db=&ws=) käsitsi teeb: impordib allkirjavõtme, lisab Zabbix 7.0 hoidla, välistab EPEL-ist Zabbixi vanemad paketid, paigaldab `zabbix-agent2`, muudab seadeid, avab tulemüüris pordi ja käivitab teenuse.
 
-??? note "Tabel 2.9. Playbook'i moodulid"
+??? note "Tabel 2.10. Playbook'i moodulid"
     | Moodul | Mida teeb | Parameetrid selles playbook'is |
     |---|---|---|
     | [`ansible.builtin.rpm_key`](https://docs.ansible.com/ansible/latest/collections/ansible/builtin/rpm_key_module.html) | impordib paketihalduri allkirjavõtme | `key`, `state` |

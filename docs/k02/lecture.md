@@ -52,7 +52,21 @@ Veebiliideses on igal jälgitaval masinal **host**, millel on item'id, trigger'i
 - **trigger** on avaldis, mis otsustab kogutud väärtuste põhjal, kas on probleem;
 - **template** on korduskasutatav mall, mis annab hostile korraga kümneid item'eid ja trigger'eid.
 
-??? note "Tabel 2.1. Prometheus ja Zabbix samade küsimuste kaudu"
+Töökohas on Zabbixi pinus veel osi, mida praktikumis ei kasuta ([Zabbix components](https://www.zabbix.com/documentation/7.0/en/manual/concepts)):
+
+??? note "Tabel 2.1. Zabbixi pinu"
+    | Osa | Mida teeb | Praktikumis |
+    |---|---|---|
+    | server | kogub väärtused, hindab trigger'eid, saadab teated | vm3, konteiner |
+    | andmebaas | hoiab seadeid ja kogutud väärtusi (PostgreSQL või MySQL) | vm3, konteiner |
+    | veebiliides | hostid, template'id, graafikud, probleemid | vm3, port 8080 |
+    | agent 2 | kogub väärtusi jälgitavas masinas | vm1 ja vm2 |
+    | proxy | kogub väärtused kauges võrgus, näiteks teises kontoris, ja saadab need serverile ühe ühendusega | ei |
+    | SNMP, HTTP, ICMP | andmed seadmetelt, kuhu agenti ei saa panna: võrguseadmed, printerid, veebilehed | ICMP Ping template |
+
+Zabbixi autor on Alexei Vladishev. 2005. aastal lõi ta selle ümber ettevõtte, mille peakontor on Riias. Tarkvara on avatud lähtekoodiga ja tasuta, ettevõte teenib toe ja koolitustega ([About Zabbix](https://www.zabbix.com/about)).
+
+??? note "Tabel 2.2. Prometheus ja Zabbix samade küsimuste kaudu"
     | Küsimus | Prometheus (K1) | Zabbix (K2) |
     |---|---|---|
     | Mis töötab jälgitavas masinas | exporter, näiteks node_exporter | Zabbix agent 2 |
@@ -68,7 +82,7 @@ Agent tuleb Zabbixi ametlikust paketihoidlast. AlmaLinux 9 jaoks lisatakse hoidl
 
 Agendi seaded on failis `/etc/zabbix/zabbix_agent2.conf`. Enamik ridu on kommentaarid, praktikumis muudad kolme ([agent 2 parameetrid](https://www.zabbix.com/documentation/7.0/en/manual/appendix/config/zabbix_agent2)).
 
-??? note "Tabel 2.2. Agendi kolm põhiseadet"
+??? note "Tabel 2.3. Agendi kolm põhiseadet"
     | Seade | Mida tähendab | Praktikumis |
     |---|---|---|
     | `Server` | aadressid, kust agent lubab endalt küsida (passiivne kontroll) | vm3 IP |
@@ -100,7 +114,7 @@ Agent saab andmed serverile anda kahel viisil. Vahe on selles, kes avab ühendus
 
 **Aktiivne kontroll** (active check): agent küsib serverilt, milliseid item'eid temalt oodatakse, mõõdab ise ja saadab väärtused serveri porti 10051. Jälgitavas masinas ei pea avama ühtegi sissetulevat porti.
 
-??? note "Tabel 2.3. Passiivne ja aktiivne kontroll"
+??? note "Tabel 2.4. Passiivne ja aktiivne kontroll"
     | | Passiivne | Aktiivne |
     |---|---|---|
     | Kes avab ühenduse | server | agent |
@@ -128,7 +142,7 @@ Template *Linux by Zabbix agent* annab hostile protsessori, mälu, ketaste, võr
 
 Iga item'i taga on võti, mis ütleb agendile, mida mõõta ([Zabbix agent items](https://www.zabbix.com/documentation/7.0/en/manual/config/items/itemtypes/zabbix_agent)).
 
-??? note "Tabel 2.4. Agendi item'ide võtmed"
+??? note "Tabel 2.5. Agendi item'ide võtmed"
     | Võti | Mida tagastab | K1 vaste |
     |---|---|---|
     | `system.cpu.load[all,avg1]` | 1 minuti koormus | `node_load1` |
@@ -161,7 +175,7 @@ last(/vm2/vfs.fs.size[/,pfree])<20
 
 Igal trigger'il on [raskusaste](https://www.zabbix.com/documentation/7.0/en/manual/config/triggers/severity) (severity), mille järgi otsustatakse, kes teate saab ja kui kiiresti. Reageerimisajad tabelis on kursuse näidiskokkulepe, iga ettevõte paneb need ise paika.
 
-??? note "Tabel 2.5. Raskusastmed ja kursuse näidiskokkulepe"
+??? note "Tabel 2.6. Raskusastmed ja kursuse näidiskokkulepe"
     | Raskusaste | Tähendus | Näide |
     |---|---|---|
     | Information | teadmiseks | operatsioonisüsteemi versioon muutus |
@@ -197,7 +211,7 @@ Reeglil on kolm põhiolekut. **Normal**: tingimus ei kehti. **Pending**: tingimu
 
 Teate saatmiseks on Grafanas kaks seadet. **Contact point** ütleb, kuhu teade läheb, näiteks Discordi webhook. **Notification policy** ütleb siltide järgi, milline reegel millise contact point'i kasutab. Zabbixis on samad osad nimedega **media type** (kuidas saata) ja **action** (millal ja kellele saata).
 
-??? note "Tabel 2.6. Zabbixi trigger ja Grafana reegel"
+??? note "Tabel 2.7. Zabbixi trigger ja Grafana reegel"
     | | Zabbix | Grafana |
     |---|---|---|
     | Andmed | agendi item | Prometheuse päring |
@@ -218,7 +232,7 @@ Miks sama alarm kahes kohas? Töökohas on sageli mõlemad: Zabbix jälgib serve
 
 Grafana Labsil on lisaks töölauale veel kolm tööriista ja nende esitähtedest tuleb nimi **LGTM**: **Loki** logide jaoks, **Grafana** töölaua ja alarmide jaoks, **Tempo** jälgede jaoks ja **Mimir** mõõdikute pikaajaliseks hoidmiseks ([Grafana LGTM](https://grafana.com/oss/)). Kõik neli on avatud lähtekoodiga ja Grafana näitab nende andmeid ühel töölaual.
 
-??? note "Tabel 2.7. Grafana pinu kursusel"
+??? note "Tabel 2.8. Grafana pinu kursusel"
     | Osa | Mis see on | Kus kursusel |
     |---|---|---|
     | Grafana | töölaud ja alarmid | K1, K2 |

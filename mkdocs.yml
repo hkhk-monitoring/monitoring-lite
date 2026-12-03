@@ -88,6 +88,10 @@ nav:
     - Loeng: k01/lecture.md
     - Praktikum: k01/lab.md
     - Kodutöö: k01/homework.md
+  - K2 · Zabbix ja alarmid:
+    - Loeng: k02/lecture.md
+    - Praktikum: k02/lab.md
+    - Kodutöö: k02/homework.md
 
 # Markdown extensions
 markdown_extensions:

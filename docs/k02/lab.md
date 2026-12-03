@@ -354,16 +354,68 @@ cat logid/a3-agendid.txt
 
 Agent töötab, aga Zabbix ei tea veel, et neid masinaid tuleb jälgida. Host tehakse veebiliideses ja template annab sellele item'id ja trigger'id (loengu osa 5). vm2 saab passiivse ja vm1 aktiivse template'i.
 
-**Data collection → Hosts → Create host** ([Hosti loomine](https://www.zabbix.com/documentation/7.0/en/manual/config/hosts/host)):
+Veebiliides ja **Zabbix API** kasutavad sama andmebaasi: mida teed ühes, on kohe näha teises ([Zabbix API](https://www.zabbix.com/documentation/7.0/en/manual/api)). API-t kasutatakse töökohas siis, kui hoste on palju või need tulevad skriptist. Kui veebiliides on VPN-i tõttu aeglane, tee sama vm1 terminalis: vm1 ja vm3 vaheline liiklus jääb laborivõrku.
 
-- **Host name:** `vm2`. Peab olema täpselt sama mis agendi seade `Hostname`.
-- **Visible name:** `<sinu GitHubi kasutajanimi>-vm2`. Discordi kanalis on kõigi teated, selle nime järgi leiad oma.
-- **Templates:** **Linux by Zabbix agent** ja **ICMP Ping**.
-- **Host groups:** **Linux servers**.
-- **Interfaces → Add → Agent**, vm2 IP-aadress, port `10050`.
-- **Add**.
+??? example "Terminal: API ühendus (üks kord, igas uues terminalis uuesti)"
+    Parooli küsib `read -rs`, see ei jää käsuajalukku. `z` on lühike funktsioon, mis saadab API-le meetodi ja parameetrid.
 
-Tee sama vm1 jaoks: **Host name** `vm1`, **Visible name** `<kasutajanimi>-vm1`, template **Linux by Zabbix agent active** ja **ICMP Ping**, liides vm1 IP-aadressiga.
+    ```bash
+    Z=http://<vm3-IP>:8080/api_jsonrpc.php
+    read -rsp 'Zabbixi Admini parool: ' ZP; echo
+    TOKEN=$(curl -s -H 'Content-Type: application/json-rpc' \
+      -d "{\"jsonrpc\":\"2.0\",\"method\":\"user.login\",\"params\":{\"username\":\"Admin\",\"password\":\"$ZP\"},\"id\":1}" $Z \
+      | python3 -c 'import json,sys; print(json.load(sys.stdin)["result"])')
+    z() { curl -s -H 'Content-Type: application/json-rpc' -H "Authorization: Bearer $TOKEN" \
+      -d "{\"jsonrpc\":\"2.0\",\"method\":\"$1\",\"params\":$2,\"id\":1}" $Z; echo; }
+    echo ${#TOKEN}
+    ```
+
+    ??? success "Oodatav tulemus"
+        `32`, tokeni pikkus. Kui tuleb `KeyError: 'result'`, on parool vale.
+
+=== "Veebiliides"
+
+    **Data collection → Hosts → Create host** ([Hosti loomine](https://www.zabbix.com/documentation/7.0/en/manual/config/hosts/host)):
+
+    - **Host name:** `vm2`. Peab olema täpselt sama mis agendi seade `Hostname`.
+    - **Visible name:** `<sinu GitHubi kasutajanimi>-vm2`. Discordi kanalis on kõigi teated, selle nime järgi leiad oma.
+    - **Templates:** **Linux by Zabbix agent** ja **ICMP Ping**.
+    - **Host groups:** **Linux servers**.
+    - **Interfaces → Add → Agent**, vm2 IP-aadress, port `10050`.
+    - **Add**.
+
+    Tee sama vm1 jaoks: **Host name** `vm1`, **Visible name** `<kasutajanimi>-vm1`, template **Linux by Zabbix agent active** ja **ICMP Ping**, liides vm1 IP-aadressiga.
+
+=== "Terminal (API)"
+
+    Leia template'ide ja grupi ID-d. Värskes Zabbix 7.0-s on need kõigil samad, aga kontrolli:
+
+    ```bash
+    z template.get '{"output":["templateid","name"],"filter":{"name":["Linux by Zabbix agent","Linux by Zabbix agent active","ICMP Ping"]}}'
+    z hostgroup.get '{"output":["groupid","name"],"filter":{"name":["Linux servers"]}}'
+    ```
+
+    ??? success "Oodatav tulemus"
+        `10001` Linux by Zabbix agent, `10343` Linux by Zabbix agent active, `10564` ICMP Ping, grupp `2` Linux servers.
+
+    Loo kaks hosti. Asenda IP-aadressid ja kasutajanimi:
+
+    ```bash
+    z host.create '{"host":"vm2","name":"<kasutajanimi>-vm2","groups":[{"groupid":"2"}],"interfaces":[{"type":1,"main":1,"useip":1,"ip":"<vm2-IP>","dns":"","port":"10050"}],"templates":[{"templateid":"10001"},{"templateid":"10564"}]}'
+    z host.create '{"host":"vm1","name":"<kasutajanimi>-vm1","groups":[{"groupid":"2"}],"interfaces":[{"type":1,"main":1,"useip":1,"ip":"<vm1-IP>","dns":"","port":"10050"}],"templates":[{"templateid":"10343"},{"templateid":"10564"}]}'
+    ```
+
+    ??? success "Oodatav tulemus"
+        Kumbki käsk vastab `{"jsonrpc":"2.0","result":{"hostids":["10683"]},"id":1}`, number võib olla teine. `error` koos tekstiga `already exists` tähendab, et host on juba olemas.
+
+    Kontrolli minuti pärast, kas väärtused tulevad, otse andmebaasist:
+
+    ```bash
+    ssh vm3 "cd ~/zabbix && docker compose exec -T postgres psql -U zabbix -c \"SELECT h.host, count(*) AS vaartusi FROM hosts h JOIN items i ON i.hostid=h.hostid JOIN history_uint v ON v.itemid=i.itemid WHERE h.host IN ('vm1','vm2') AND v.clock > extract(epoch from now())-300 GROUP BY h.host;\""
+    ```
+
+    ??? success "Oodatav tulemus"
+        Mõlema hosti kohta sadu väärtusi viimase 5 minuti jooksul, proovis vm1 278 ja vm2 285.
 
 Oota 1–2 minutit ja ava **Monitoring → Latest data**, filtris **Hosts:** `vm1` ja `vm2`.
 
@@ -399,22 +451,48 @@ Template'is on ketta trigger'id juba olemas, aga nende piiri ja raskusastme on v
 
 ### 5.1 Item ja trigger
 
-**Data collection → Hosts → vm2 → Items → Create item** ([Item'i loomine](https://www.zabbix.com/documentation/7.0/en/manual/config/items/item)):
+=== "Veebiliides"
 
-- **Name:** `Vaba kettaruum /`
-- **Type:** **Zabbix agent**
-- **Key:** `vfs.fs.size[/,pfree]`. Kontrolli seda enne: `ssh vm2 "sudo zabbix_agent2 -t 'vfs.fs.size[/,pfree]'"`.
-- **Type of information:** **Numeric (float)**
-- **Units:** `%`
-- **Update interval:** `30s`
-- **Add**
+    **Data collection → Hosts → vm2 → Items → Create item** ([Item'i loomine](https://www.zabbix.com/documentation/7.0/en/manual/config/items/item)):
 
-**Data collection → Hosts → vm2 → Triggers → Create trigger** ([Trigger'i loomine](https://www.zabbix.com/documentation/7.0/en/manual/config/triggers/trigger)):
+    - **Name:** `Vaba kettaruum /`
+    - **Type:** **Zabbix agent**
+    - **Key:** `vfs.fs.size[/,pfree]`. Kontrolli seda enne: `ssh vm2 "sudo zabbix_agent2 -t 'vfs.fs.size[/,pfree]'"`.
+    - **Type of information:** **Numeric (float)**
+    - **Units:** `%`
+    - **Update interval:** `30s`
+    - **Add**
 
-- **Name:** `Vaba kettaruum alla 20%`
-- **Severity:** **Warning**
-- **Expression:** `last(/vm2/vfs.fs.size[/,pfree])<20`
-- **Add**
+    **Data collection → Hosts → vm2 → Triggers → Create trigger** ([Trigger'i loomine](https://www.zabbix.com/documentation/7.0/en/manual/config/triggers/trigger)):
+
+    - **Name:** `Vaba kettaruum alla 20%`
+    - **Severity:** **Warning**
+    - **Expression:** `last(/vm2/vfs.fs.size[/,pfree])<20`
+    - **Add**
+
+=== "Terminal (API)"
+
+    Item vajab hosti ja liidese ID-d:
+
+    ```bash
+    z host.get '{"output":["hostid"],"filter":{"host":["vm2"]},"selectInterfaces":["interfaceid"]}'
+    ```
+
+    Asenda vastusest `<hostid>` ja `<interfaceid>`:
+
+    ```bash
+    z item.create '{"name":"Vaba kettaruum /","key_":"vfs.fs.size[/,pfree]","hostid":"<hostid>","type":0,"value_type":0,"units":"%","delay":"30s","interfaceid":"<interfaceid>"}'
+    z trigger.create '{"description":"Vaba kettaruum alla 20%","priority":2,"expression":"last(/vm2/vfs.fs.size[/,pfree])<20"}'
+    ```
+
+    `type: 0` on Zabbix agent, `value_type: 0` on arv komakohaga, `priority: 2` on Warning. Poole minuti pärast:
+
+    ```bash
+    z item.get '{"output":["name","lastvalue"],"host":"vm2","filter":{"key_":"vfs.fs.size[/,pfree]"}}'
+    ```
+
+    ??? success "Oodatav tulemus"
+        `"lastvalue":"94.266557"` või sarnane: vaba ruumi protsent.
 
 ??? warning "Kui item on olekus Not supported"
     Vii hiir punase ikooni kohale ja loe veateadet. Kontrolli võtit masina seest käsuga `sudo zabbix_agent2 -t '<võti>'`.
@@ -461,10 +539,33 @@ Item'i intervall on 30 sekundit. Mõtle enne läbi: millal ilmub probleem **Moni
 
 Zabbixis on Discordi jaoks valmis media type (loengu osa 8). Teate saatmiseks on vaja kolme seadet: media type peab olema sisse lülitatud, kasutaja profiilis peab olema Discordi meedia webhooki aadressiga ja action peab ütlema, millised probleemid välja saadetakse. Webhooki aadress kanalisse `#its-25-alarmid` on [arutelu teates](https://github.com/hkhk-automation/its25-arutelu/discussions/4). See on saladus: ära kirjuta seda faili, README-sse ega commit'i.
 
-1. **Administration → Macros**: lisa makro `{$ZABBIX.URL}` väärtusega `http://<vm3-IP>:8080` ja **Update**. Teates on link probleemile ja Zabbix ei saada teadet, kui see makro puudub.
-2. **Alerts → Media types → Discord**: **Enabled** linnuke ja **Update**.
-3. **Users → Users → Admin → Media → Add**: **Type** **Discord**, **Send to** webhooki aadress, **Add** ja **Update**. Aadress peab algama `https://discord.com/api/webhooks/`. Kui Discord andis aadressi kujul `https://discordapp.com/…`, kirjuta `discordapp.com` asemele `discord.com`.
-4. **Alerts → Actions → Trigger actions → Report problems to Zabbix administrators**: **Enabled** linnuke ja **Update**. Action saadab teate grupi *Zabbix administrators* kasutajatele, Admin kuulub sinna.
+=== "Veebiliides"
+
+    1. **Administration → Macros**: lisa makro `{$ZABBIX.URL}` väärtusega `http://<vm3-IP>:8080` ja **Update**. Teates on link probleemile ja Zabbix ei saada teadet, kui see makro puudub.
+    2. **Alerts → Media types → Discord**: **Enabled** linnuke ja **Update**.
+    3. **Users → Users → Admin → Media → Add**: **Type** **Discord**, **Send to** webhooki aadress, **Add** ja **Update**. Aadress peab algama `https://discord.com/api/webhooks/`. Kui Discord andis aadressi kujul `https://discordapp.com/…`, kirjuta `discordapp.com` asemele `discord.com`.
+    4. **Alerts → Actions → Trigger actions → Report problems to Zabbix administrators**: **Enabled** linnuke ja **Update**. Action saadab teate grupi *Zabbix administrators* kasutajatele, Admin kuulub sinna.
+
+=== "Terminal (API)"
+
+    Webhooki aadress küsitakse `read -rs`-iga, et see ei jääks käsuajalukku:
+
+    ```bash
+    read -rsp 'Webhooki aadress: ' WH; echo
+    z usermacro.createglobal '{"macro":"{$ZABBIX.URL}","value":"http://<vm3-IP>:8080"}'
+    z mediatype.get '{"output":["mediatypeid","status"],"filter":{"name":["Discord"]}}'
+    z action.get '{"output":["actionid","status"],"filter":{"name":["Report problems to Zabbix administrators"]}}'
+    ```
+
+    Proovis olid ID-d Discord `39`, action `3` ja kasutaja Admin `1`. Kui sinu vastuses on teised, asenda need:
+
+    ```bash
+    z mediatype.update '{"mediatypeid":"39","status":0}'
+    z user.update "{\"userid\":\"1\",\"medias\":[{\"mediatypeid\":\"39\",\"sendto\":\"$WH\",\"active\":0,\"severity\":63,\"period\":\"1-7,00:00-24:00\"}]}"
+    z action.update '{"actionid":"3","status":0}'
+    ```
+
+    `status: 0` tähendab sees. `severity: 63` saadab kõik raskusastmed. Saatmise tulemuse näed `z alert.get '{"output":["subject","status","error"],"sortfield":"clock","sortorder":"DESC","limit":3}'`: `status` `1` on saadetud, `2` ebaõnnestus ja `error` ütleb põhjuse.
 
 Kui fail `/ketas-tais` on veel vm2-s, tekib järgmine probleem alles siis, kui see laheneb ja uuesti tekib. Kustuta fail ja tee see uuesti, kui probleem on lahenenud:
 
@@ -532,38 +633,93 @@ Teates on link Grafana lehele. Grafana teeb selle oma aadressist, mis on vaikimi
 ssh vm3 "cd ~/monitooring && docker compose up -d grafana"
 ```
 
-Ava Grafana `http://<vm3-IP>:3000`. **Alerting → Contact points → Create contact point**:
+=== "Veebiliides"
 
-- **Name:** `discord-its25`
-- **Integration:** **Discord**
-- **Webhook URL:** aadress [arutelu teates](https://github.com/hkhk-automation/its25-arutelu/discussions/4)
-- **Optional Discord settings → Title:** `{{ if eq .Status "firing" }}RIKE{{ else }}KORRAS{{ end }} · {{ .CommonLabels.alertname }}`
-- **Optional Discord settings → Message Content:** allolev mall. Asenda `<sinu nimi>` oma nimega ja `<sinu rida>` ühe oma lausega, näiteks `Kohv võib oodata, vm2 mitte.`
+    Ava Grafana `http://<vm3-IP>:3000`. **Alerting → Contact points → Create contact point**:
 
-```text
-{{ range .Alerts }}**{{ .Labels.instance }}** {{ .Annotations.summary }}
-{{ if eq .Status "firing" }}Mida teha: {{ .Annotations.description }}{{ else }}Taastus, rike kestis {{ .EndsAt.Sub .StartsAt }}.{{ end }}
-{{ end }}_Saatis: <sinu nimi> · <sinu rida>_
-```
+    - **Name:** `discord-its25`
+    - **Integration:** **Discord**
+    - **Webhook URL:** aadress [arutelu teates](https://github.com/hkhk-automation/its25-arutelu/discussions/4)
+    - **Optional Discord settings → Title:** `{{ if eq .Status "firing" }}RIKE{{ else }}KORRAS{{ end }} · {{ .CommonLabels.alertname }}`
+    - **Optional Discord settings → Message Content:** allolev mall. Asenda `<sinu nimi>` oma nimega ja `<sinu rida>` ühe oma lausega, näiteks `Kohv võib oodata, vm2 mitte.`
 
-Grafana paneb pealkirja Discordi kaardile ja lingi Grafana lehele, **Message Content** tuleb kaardi kohale tavalise tekstina. `{{ range .Alerts }}` kordab rida iga rikkis masina kohta, `{{ if eq .Status "firing" }}` valib, kas kirjutada tegevus või taastumise aeg ([Notification templates](https://grafana.com/docs/grafana/latest/alerting/configure-notifications/template-notifications/)).
+    ```text
+    {{ range .Alerts }}**{{ .Labels.instance }}** {{ .Annotations.summary }}
+    {{ if eq .Status "firing" }}Mida teha: {{ .Annotations.description }}{{ else }}Taastus, rike kestis {{ .EndsAt.Sub .StartsAt }}.{{ end }}
+    {{ end }}_Saatis: <sinu nimi> · <sinu rida>_
+    ```
 
-- **Test** saadab proovisõnumi kanalisse. Kui see tuli, vajuta **Save contact point**.
+    Grafana paneb pealkirja Discordi kaardile ja lingi Grafana lehele, **Message Content** tuleb kaardi kohale tavalise tekstina. `{{ range .Alerts }}` kordab rida iga rikkis masina kohta, `{{ if eq .Status "firing" }}` valib, kas kirjutada tegevus või taastumise aeg ([Notification templates](https://grafana.com/docs/grafana/latest/alerting/configure-notifications/template-notifications/)).
 
-Seejärel **Alerting → Notification policies → Default policy → More → Edit**: **Default contact point** `discord-its25`, **Timing options → Repeat interval** `12h`, **Update default policy**. Vaikimisi kordab Grafana teadet iga 4 tunni järel seni, kuni rike kestab. Nüüd lähevad kõik selle Grafana alarmid sellesse kanalisse.
+    - **Test** saadab proovisõnumi kanalisse. Kui see tuli, vajuta **Save contact point**.
 
-### 6.2 Reegel
+    Seejärel **Alerting → Notification policies → Default policy → More → Edit**: **Default contact point** `discord-its25`, **Timing options → Repeat interval** `12h`, **Update default policy**. Vaikimisi kordab Grafana teadet iga 4 tunni järel seni, kuni rike kestab. Nüüd lähevad kõik selle Grafana alarmid sellesse kanalisse.
 
-**Alerting → Alert rules → New alert rule** ([Create a Grafana-managed alert rule](https://grafana.com/docs/grafana/latest/alerting/alerting-rules/create-grafana-managed-rule/)):
+    ### 6.2 Reegel
 
-- **Enter alert rule name:** `<kasutajanimi> masin ei vasta`
-- **Define query and alert condition:** andmeallikas **Prometheus**, režiim **Code**, päring `up{job="node"}`. Tingimus: **IS BELOW** `1`.
-- **Add folders and labels:** uus kaust `Monitooring`, silt `raskus` = `high`.
-- **Set evaluation behavior:** uus grupp `masinad`, intervall `30s`, **Pending period** `1m`.
-- **Configure notifications:** contact point `discord-its25`.
-- **Configure notification message → Summary:** `ei vasta Prometheusele üle 1 minuti.`
-- **Configure notification message → Description:** `logi masinasse ja vaata systemctl status node_exporter. Kui ka ping ei vasta, on masin maas.`
-- **Save rule and exit**.
+    **Alerting → Alert rules → New alert rule** ([Create a Grafana-managed alert rule](https://grafana.com/docs/grafana/latest/alerting/alerting-rules/create-grafana-managed-rule/)):
+
+    - **Enter alert rule name:** `<kasutajanimi> masin ei vasta`
+    - **Define query and alert condition:** andmeallikas **Prometheus**, režiim **Code**, päring `up{job="node"}`. Tingimus: **IS BELOW** `1`.
+    - **Add folders and labels:** uus kaust `Monitooring`, silt `raskus` = `high`.
+    - **Set evaluation behavior:** uus grupp `masinad`, intervall `30s`, **Pending period** `1m`.
+    - **Configure notifications:** contact point `discord-its25`.
+    - **Configure notification message → Summary:** `ei vasta Prometheusele üle 1 minuti.`
+    - **Configure notification message → Description:** `logi masinasse ja vaata systemctl status node_exporter. Kui ka ping ei vasta, on masin maas.`
+    - **Save rule and exit**.
+
+=== "Terminal (API)"
+
+    Pythoni plokk teeb osade 6.1 ja 6.2 sammud ühe korraga: contact point, notification policy, kaust ja reegel ([Alerting provisioning HTTP API](https://grafana.com/docs/grafana/latest/developers/http_api/alerting_provisioning/)). Päis `X-Disable-Provenance` jätab reegli veebiliideses muudetavaks, seda on vaja osas 6.4. Parool ja webhook küsitakse `read -rs`-iga.
+
+    ```bash
+    read -rsp 'Grafana admini parool: ' GP; echo
+    read -rsp 'Webhooki aadress: ' WH; echo
+    export G=http://<vm3-IP>:3000 GP WH NIMI=<kasutajanimi>
+    python3 - <<'EOF'
+    import json, os, base64, urllib.request
+    G = os.environ["G"]; A = "Basic " + base64.b64encode(("admin:" + os.environ["GP"]).encode()).decode()
+    NIMI = os.environ["NIMI"]
+    def g(m, p, b=None):
+        r = urllib.request.Request(G + p, json.dumps(b).encode() if b is not None else None, method=m,
+            headers={"Authorization": A, "Content-Type": "application/json", "X-Disable-Provenance": "true"})
+        t = urllib.request.urlopen(r, timeout=30).read()
+        return json.loads(t) if t else {}
+    # 6.1 contact point ja notification policy
+    g("POST", "/api/v1/provisioning/contact-points", {"name": "discord-its25", "type": "discord", "settings": {
+        "url": os.environ["WH"],
+        "title": '{{ if eq .Status "firing" }}RIKE{{ else }}KORRAS{{ end }} · {{ .CommonLabels.alertname }}',
+        "message": '{{ range .Alerts }}**{{ .Labels.instance }}** {{ .Annotations.summary }}\n'
+                   '{{ if eq .Status "firing" }}Mida teha: {{ .Annotations.description }}{{ else }}Taastus, rike kestis {{ .EndsAt.Sub .StartsAt }}.{{ end }}\n{{ end }}'
+                   '_Saatis: ' + NIMI + '_'}})
+    pol = g("GET", "/api/v1/provisioning/policies"); pol["receiver"] = "discord-its25"; pol["repeat_interval"] = "12h"
+    g("PUT", "/api/v1/provisioning/policies", pol)
+    # 6.2 kaust, reegel ja grupi intervall
+    ds = g("GET", "/api/datasources/name/Prometheus")["uid"]
+    f = g("POST", "/api/folders", {"title": "Monitooring"})["uid"]
+    r = g("POST", "/api/v1/provisioning/alert-rules", {"title": NIMI + " masin ei vasta", "ruleGroup": "masinad", "folderUID": f,
+        "condition": "C", "for": "1m", "noDataState": "NoData", "execErrState": "Error", "labels": {"raskus": "high"},
+        "annotations": {"summary": "ei vasta Prometheusele üle 1 minuti.",
+                        "description": "logi masinasse ja vaata systemctl status node_exporter. Kui ka ping ei vasta, on masin maas."},
+        "notification_settings": {"receiver": "discord-its25"},
+        "data": [{"refId": "A", "datasourceUid": ds, "relativeTimeRange": {"from": 300, "to": 0},
+                  "model": {"refId": "A", "expr": "up{job=\"node\"}", "instant": True}},
+                 {"refId": "C", "datasourceUid": "__expr__", "relativeTimeRange": {"from": 0, "to": 0},
+                  "model": {"refId": "C", "type": "threshold", "expression": "A", "conditions": [{"evaluator": {"type": "lt", "params": [1]}}]}}]})
+    grp = g("GET", "/api/v1/provisioning/folder/%s/rule-groups/masinad" % f); grp["interval"] = 30
+    g("PUT", "/api/v1/provisioning/folder/%s/rule-groups/masinad" % f, grp)
+    print("reegel", r["uid"])
+    EOF
+    ```
+
+    ??? success "Oodatav tulemus"
+        `reegel` ja reegli tunnus, näiteks `reegel dg66w0mkwqy9sc`. `HTTP Error 401` tähendab vale parooli, `409` või `already exists` seda, et contact point või kaust on juba olemas: siis tee ülejäänu veebiliideses.
+
+    Kontrolli reegli olekut:
+
+    ```bash
+    curl -s -u "admin:$GP" $G/api/prometheus/grafana/api/v1/rules | python3 -c 'import json,sys; [print(r["name"], r["state"]) for g in json.load(sys.stdin)["data"]["groups"] for r in g["rules"]]'
+    ```
 
 ??? success "Oodatav tulemus"
     Reeglite loendis on reegel olekus **Normal**. Ava see: iga masina kohta on eraldi rida, sest päring annab iga target'i kohta oma tulemuse.
@@ -608,7 +764,20 @@ Soovi korral jäta alles oma rida. Kuiv sysadmin-huumor on lubatud, kaaslaste ni
     ??? success "Vastus"
         Hea teade ütleb masina, rikke ja esimese tegevuse. Kui teade ütleb ainult „FIRING“ ja reegli nime, peab lugeja avama Grafana ja uurima. Loengu osa 9: igale teatele peab järgnema tegevus.
 
-Salvesta reegel repositooriumisse. **Alerting → Alert rules**, oma reegli real **More → Export**, vorming **YAML**, **Copy code**. Loo vm1 repositooriumis fail `konf/grafana-reegel.yaml` ja kleebi sisu sinna. Ekspordis on reegel ja contact point'i nimi, webhooki aadressi seal pole. Kontrolli seda:
+Salvesta reegel repositooriumisse faili `konf/grafana-reegel.yaml`:
+
+=== "Veebiliides"
+
+    **Alerting → Alert rules**, oma reegli real **More → Export**, vorming **YAML**, **Copy code**. Loo vm1 repositooriumis fail `konf/grafana-reegel.yaml` ja kleebi sisu sinna.
+
+=== "Terminal (API)"
+
+    ```bash
+    U=$(curl -s -u "admin:$GP" $G/api/v1/provisioning/alert-rules | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["uid"])')
+    curl -s -u "admin:$GP" "$G/api/v1/provisioning/alert-rules/$U/export?format=yaml" > konf/grafana-reegel.yaml
+    ```
+
+Ekspordis on reegel ja contact point'i nimi, webhooki aadressi seal pole. Kontrolli seda:
 
 ```bash
 grep -c "discord.com/api/webhooks" konf/grafana-reegel.yaml

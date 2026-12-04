@@ -110,3 +110,29 @@ git push
 ```
 
 Tulemuse näed Classroom 50-s.
+
+## Teine boonus · häire SMS-ina Twilioga
+
+Discordi teade jääb öösel nägemata. Teises boonuses saadab Zabbix kõrge raskusastmega probleemi SMS-ina sinu telefoni. Juhend on lisalehel [Häire SMS-i ja kõnena Twilioga](twilio.md): osad 1–4.
+
+!!! warning "Kulu ja prooviversioon"
+    Twilio prooviversioonis saab saata ainult kinnitatud numbritele ja registreerimisriigis. Kui sinu konsool Eesti numbrile saata ei luba, jäta see boonus tegemata. Raha kontole laadima ei pea.
+
+Sinu ülesanne:
+
+- loo media type `Twilio SMS` ja lisa see kasutajale Admin raskusastmetega High ja Disaster;
+- tekita probleem raskusastmega High ja oota SMS-i ning lahenemise teadet;
+- salvesta skript faili `konf/twilio.js`. Auth Tokenit failis ei ole, see on ainult media type'i parameetris;
+- salvesta saatmise tulemus. Väljund ei sisalda telefoninumbrit:
+
+```bash
+z alert.get '{"output":["clock","subject","status","error"],"mediatypeids":"<ID>","sortfield":"clock","sortorder":"DESC","limit":4}' > logid/kodutoo-twilio.txt
+```
+
+`<ID>` on Twilio media type'i ID. Väljundis peab olema vähemalt üks kirje `"status":"1"`, see tähendab, et Twilio võttis sõnumi vastu.
+
+```bash
+git add konf/twilio.js logid/kodutoo-twilio.txt
+git commit -m "Kodutöö: SMS Twilioga"
+git push
+```

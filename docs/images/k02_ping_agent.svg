@@ -4,7 +4,7 @@
     <marker id="d1g" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#00796b"/></marker>
   </defs>
   <rect width="900" height="320" fill="#ffffff"/>
-  <text x="450" y="30" text-anchor="middle" font-size="18" font-weight="700" fill="#263238">Väljast ja seest: blackbox ja whitebox</text>
+  <text x="450" y="30" text-anchor="middle" font-size="18" font-weight="700" fill="#263238">Väline ja sisemine kontroll: blackbox ja whitebox</text>
   <rect x="20" y="90" width="230" height="110" rx="10" fill="#fff8e1" stroke="#ff8f00" stroke-width="2"/>
   <text x="135" y="130" text-anchor="middle" font-size="16" font-weight="700" fill="#e65100">Zabbix server</text>
   <text x="135" y="154" text-anchor="middle" font-size="12" fill="#5d4037">vm3</text>
@@ -21,11 +21,11 @@
   </g>
   <rect x="690" y="140" width="170" height="80" rx="8" fill="#ffffff" stroke="#00796b" stroke-width="2"/>
   <text x="775" y="172" text-anchor="middle" font-size="14" font-weight="700" fill="#004d40">Zabbix agent 2</text>
-  <text x="775" y="194" text-anchor="middle" font-size="11" fill="#263238">loeb masina seest</text>
+  <text x="775" y="194" text-anchor="middle" font-size="11" fill="#263238">mõõdab jälgitavas masinas</text>
   <line x1="660" y1="180" x2="688" y2="180" stroke="#00796b" stroke-width="2"/>
   <line x1="250" y1="115" x2="466" y2="95" stroke="#ff8f00" stroke-width="2.5" marker-end="url(#d1o)"/>
   <text x="358" y="92" text-anchor="middle" font-size="12" fill="#e65100">blackbox: ping, kas vastab? jah</text>
   <path d="M690,235 C600,300 330,290 250,190" fill="none" stroke="#00796b" stroke-width="2.5" marker-end="url(#d1g)"/>
-  <text x="380" y="304" text-anchor="middle" font-size="12" fill="#004d40">whitebox: agent masina seest, ketas on peaaegu täis</text>
-  <text x="358" y="130" text-anchor="middle" font-size="11" fill="#546e7a">näeb masinat väljast, nagu kasutaja</text>
+  <text x="380" y="304" text-anchor="middle" font-size="12" fill="#004d40">whitebox: agent saadab mõõtmised, ketas on peaaegu täis</text>
+  <text x="358" y="130" text-anchor="middle" font-size="11" fill="#546e7a">kontroll väljastpoolt, nagu kasutaja</text>
 </svg>

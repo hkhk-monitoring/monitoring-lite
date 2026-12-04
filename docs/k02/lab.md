@@ -436,7 +436,7 @@ Ava **Data collection → Hosts → vm2 → Items** ja sama vm1 kohta. Vaata vee
     ??? success "Vastus"
         vm2 item'id on tüübiga **Zabbix agent**: server avab ühenduse agendi porti 10050 ja küsib väärtust. vm1 item'id on tüübiga **Zabbix agent (active)**: agent küsib serverilt nimekirja ja saadab väärtused ise serveri porti 10051. Seepärast ei vaja aktiivne agent tulemüüris avatud porti.
 
-Võrdle üht väärtust masina seest loetuga:
+Võrdle üht väärtust agendi enda mõõtmisega:
 
 ```bash
 ssh vm2 "sudo zabbix_agent2 -t 'vm.memory.size[available]'"
@@ -597,7 +597,7 @@ Template'is on ketta trigger'id juba olemas, aga nende piiri ja raskusastme on v
         `"lastvalue":"94.266557"` või sarnane: vaba ruumi protsent.
 
 ??? warning "Kui item on olekus Not supported"
-    Vii hiir punase ikooni kohale ja loe veateadet. Kontrolli võtit masina seest käsuga `sudo zabbix_agent2 -t '<võti>'`.
+    Vii hiir punase ikooni kohale ja loe veateadet. Kontrolli võtit jälgitavas masinas käsuga `sudo zabbix_agent2 -t '<võti>'`.
 
 ### 5.2 Täida ketas
 

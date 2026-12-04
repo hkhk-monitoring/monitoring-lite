@@ -25,13 +25,13 @@ K1-s küsis Prometheus vm3-st iga 15 sekundi järel node_exporterilt mõõdikud 
 
 K1-s avaldas node_exporter mõõdikud aadressil `/metrics` ja Prometheus käis neid ise küsimas. Exporter ei tea midagi serverist ega piiridest: see ainult vastab. Kõik otsused, mida koguda ja mida väärtustega teha, on Prometheuse seadetes.
 
-Zabbixis töötab jälgitavas masinas **agent**. Agent loeb masina seest samu numbreid: protsessor, mälu, kettaruum, teenused. Erinevus on selles, et agent saab serverilt teada, mida mõõta ja kui tihti, ja võib väärtused ka ise serverisse saata. Seadistus on Zabbixi serveri veebiliideses ning agendi failis on ainult see, kuidas serveriga ühendust võtta.
+Zabbixis töötab jälgitavas masinas **agent**. Agent mõõdab jälgitavas masinas samu näitajaid: protsessor, mälu, kettaruum, teenused. Erinevus on selles, et agent saab serverilt teada, mida mõõta ja kui tihti, ja võib väärtused ka ise serverisse saata. Seadistus on Zabbixi serveri veebiliideses ning agendi failis on ainult see, kuidas serveriga ühendust võtta.
 
-Mõlemad on **whitebox**-monitooring: andmed tulevad masina seest. **Blackbox**-kontroll vaatab süsteemi väljast, näiteks kas masin vastab pingile või kas leht avaneb. Ping võib olla korras, kuigi ketas on täis. Seepärast on vaja mõlemat vaadet ([Application monitoring: black box vs white box](https://dev.to/rafaeljcamara/application-monitoring-black-box-vs-white-box-32ij)).
+Mõlemad on **whitebox**-monitooring: andmed tulevad jälgitavast masinast. **Blackbox**-kontroll kontrollib süsteemi väljastpoolt, näiteks kas masin vastab pingile või kas leht avaneb. Ping võib olla korras, kuigi ketas on täis. Seepärast on vaja mõlemat vaadet ([Application monitoring: black box vs white box](https://dev.to/rafaeljcamara/application-monitoring-black-box-vs-white-box-32ij)).
 
 <figure markdown="span">
   ![Zabbix server vm3-s pingib vm2 väljast ja saab vastuse jah; vm2 sees loeb Zabbix agent 2 protsessorit, mälu ja ketast ning teatab, et ketas on peaaegu täis](../images/k02_ping_agent.svg)
-  <figcaption>Joonis 2.1. Ping näeb masinat väljast (blackbox), agent loeb masina seest (whitebox) (Talvik, 2026).</figcaption>
+  <figcaption>Joonis 2.1. Ping kontrollib masinat väljastpoolt (blackbox), agent mõõdab masinas (whitebox) (Talvik, 2026).</figcaption>
 </figure>
 
 Zabbixil on kaks agenti. Vanem [Zabbix agent](https://www.zabbix.com/documentation/7.0/en/manual/concepts/agent) on kirjutatud C-s. Uuem [Zabbix agent 2](https://www.zabbix.com/documentation/7.0/en/manual/concepts/agent2) on kirjutatud Go-s ja oskab pluginatega jälgida ka Dockerit, PostgreSQL-i ja MySQL-i. Masina põhinäidud on mõlemal samad. Kursusel kasutad Zabbix agent 2 programmi.

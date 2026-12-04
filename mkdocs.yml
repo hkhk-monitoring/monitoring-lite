@@ -92,6 +92,7 @@ nav:
     - Loeng: k02/lecture.md
     - Praktikum: k02/lab.md
     - Kodutöö: k02/homework.md
+    - "Lisa: SMS ja kõne Twilioga": k02/twilio.md
 
 # Markdown extensions
 markdown_extensions:
